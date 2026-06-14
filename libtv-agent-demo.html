@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LibTV – AI 视频创作</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0c0c0e;
+  --bg2:#161618;
+  --bg3:#1e1e22;
+  --bg4:#26262c;
+  --border:#2e2e36;
+  --text:#f0f0f0;
+  --text2:#9090a0;
+  --text3:#606070;
+  --gold:#f5a623;
+  --teal:#00c4b4;
+  --blue:#4f8ef7;
+  --purple:#8b5cf6;
+  --red:#f43f5e;
+  --green:#22c55e;
+  --radius:10px;
+  --radius-lg:16px;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Noto Sans SC',sans-serif;overflow-x:hidden;line-height:1.5}
+
+/* ── SHARED NAV ── */
+.nav{height:52px;background:rgba(12,12,14,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px;cursor:pointer;margin-right:auto}
+.nav-logo svg{width:28px;height:28px}
+.nav-pill{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:13px;cursor:pointer;white-space:nowrap;transition:opacity .15s}
+.nav-pill:hover{opacity:.8}
+.nav-pill.gold{background:linear-gradient(135deg,#f5a623,#e8821a);color:#000;font-weight:600}
+.nav-pill.teal{background:rgba(0,196,180,.15);color:var(--teal);border:1px solid rgba(0,196,180,.3)}
+.nav-pill.ghost{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.nav-icon{width:32px;height:32px;border-radius:50%;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);font-size:14px}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#f5a623,#e8821a);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#000;cursor:pointer}
+
+/* ── PAGES ── */
+#page-home{display:block}
+#page-workspace{display:none}
+
+/* ── HOMEPAGE ── */
+.home-hero{position:relative;padding:40px 24px 32px;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(79,142,247,.12) 0%,transparent 60%)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(79,142,247,.12);border:1px solid rgba(79,142,247,.3);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--blue);margin-bottom:16px}
+.hero-badge span{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.hero-title{font-size:36px;font-weight:700;line-height:1.2;margin-bottom:8px;letter-spacing:-.5px}
+.hero-title em{font-style:normal;background:linear-gradient(90deg,#4f8ef7,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-sub{color:var(--text2);font-size:15px;margin-bottom:24px}
+
+.agent-input-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:4px 4px 4px 16px;display:flex;align-items:center;gap:8px;max-width:740px;transition:border-color .2s,box-shadow .2s}
+.agent-input-box:focus-within{border-color:rgba(79,142,247,.6);box-shadow:0 0 0 3px rgba(79,142,247,.1)}
+.agent-input-box input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:15px;padding:10px 0}
+.agent-input-box input::placeholder{color:var(--text3)}
+.agent-send-btn{padding:10px 20px;background:linear-gradient(135deg,#4f8ef7,#6d4fe8);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:opacity .15s}
+.agent-send-btn:hover{opacity:.9}
+
+.example-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;max-width:740px}
+.chip{padding:6px 14px;border-radius:20px;background:var(--bg3);border:1px solid var(--border);font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s}
+.chip:hover{border-color:rgba(79,142,247,.5);color:var(--blue);background:rgba(79,142,247,.07)}
+
+/* carousel */
+.carousel-wrap{margin:0 24px;border-radius:var(--radius-lg);overflow:hidden;position:relative;height:240px;background:var(--bg3)}
+.carousel-inner{display:flex;height:100%}
+.carousel-slide{min-width:100%;position:relative;overflow:hidden}
+.carousel-slide img{width:100%;height:100%;object-fit:cover}
+.carousel-slide-overlay{position:absolute;inset:0;background:linear-gradient(to right,rgba(0,0,0,.6) 0%,transparent 50%);padding:32px}
+.carousel-slide-overlay h2{font-size:28px;font-weight:800;line-height:1.2;max-width:300px}
+.carousel-slide-overlay p{color:rgba(255,255,255,.7);font-size:14px;margin-top:8px}
+.carousel-dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.dot{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.4);transition:all .3s;cursor:pointer}
+.dot.active{width:20px;background:#fff}
+
+/* sections */
+.section{padding:28px 24px 0}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-title{font-size:16px;font-weight:600}
+.section-more{font-size:13px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:4px}
+.section-more:hover{color:var(--text)}
+
+/* project cards */
+.projects-grid{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.projects-grid::-webkit-scrollbar{display:none}
+.project-new{min-width:140px;height:130px;background:var(--bg3);border:1.5px dashed var(--border);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:border-color .2s;position:relative}
+.project-new:hover{border-color:var(--blue)}
+.project-new-badge{position:absolute;top:8px;right:8px;background:rgba(79,142,247,.15);border:1px solid rgba(79,142,247,.3);border-radius:4px;padding:2px 6px;font-size:11px;color:var(--blue)}
+.project-new-icon{font-size:22px;color:var(--text2)}
+.project-new-label{font-size:13px;color:var(--text2);font-weight:500}
+.project-card{min-width:140px;border-radius:var(--radius);overflow:hidden;cursor:pointer;position:relative}
+.project-thumb{width:140px;height:100px;object-fit:cover;display:block;background:var(--bg3)}
+.project-thumb-placeholder{width:140px;height:100px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:28px}
+.project-title{font-size:13px;font-weight:500;margin-top:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.project-time{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* TV show grid */
+.filter-bar{display:flex;align-items:center;gap:8px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.filter-bar::-webkit-scrollbar{display:none}
+.filter-tag{padding:5px 14px;border-radius:20px;font-size:13px;cursor:pointer;white-space:nowrap;border:1px solid var(--border);color:var(--text2);background:transparent;transition:all .15s}
+.filter-tag.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.filter-tag:hover:not(.active){border-color:var(--text2);color:var(--text)}
+.show-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.show-card{cursor:pointer}
+.show-thumb{width:100%;aspect-ratio:16/10;border-radius:var(--radius);object-fit:cover;background:var(--bg3);display:block;overflow:hidden;position:relative}
+.show-thumb-placeholder{width:100%;aspect-ratio:16/10;border-radius:var(--radius);background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:36px}
+.show-meta{display:flex;align-items:center;gap:6px;margin-top:8px}
+.show-avatar{width:20px;height:20px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+.show-author{font-size:12px;color:var(--text2)}
+.show-desc{font-size:13px;font-weight:500;margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ── WORKSPACE ── */
+#page-workspace{flex-direction:column;height:100vh;overflow:hidden}
+#page-workspace.active{display:flex}
+.ws-nav{height:52px;background:rgba(12,12,14,.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0}
+.ws-project-name{font-size:14px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px}
+.ws-project-name::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green)}
+.ws-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ws-btn{padding:6px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s}
+.ws-btn.ghost{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.ws-btn.ghost:hover{color:var(--text);border-color:var(--text2)}
+.ws-btn.primary{background:linear-gradient(135deg,#4f8ef7,#6d4fe8);color:#fff}
+.ws-btn.primary:hover{opacity:.9}
+
+/* steps bar */
+.steps-bar{height:56px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:0;flex-shrink:0;padding:0 24px}
+.step-item{display:flex;align-items:center;gap:0}
+.step-node{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:0 12px;position:relative}
+.step-circle{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text3);font-weight:600;transition:all .3s}
+.step-label{font-size:11px;color:var(--text3);white-space:nowrap;transition:color .3s}
+.step-item.done .step-circle{background:var(--blue);border-color:var(--blue);color:#fff}
+.step-item.done .step-label{color:var(--blue)}
+.step-item.active .step-circle{background:transparent;border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 3px rgba(79,142,247,.2)}
+.step-item.active .step-label{color:var(--text);font-weight:600}
+.step-connector{width:48px;height:2px;background:var(--border);margin-bottom:14px;transition:background .3s}
+.step-connector.done{background:var(--blue)}
+
+/* workspace body */
+.ws-body{flex:1;display:flex;overflow:hidden}
+.ws-left{flex:1;overflow-y:auto;border-right:1px solid var(--border)}
+.ws-right{width:360px;display:flex;flex-direction:column;flex-shrink:0}
+
+/* left content panels */
+.ws-panel{display:none;padding:28px;height:100%}
+.ws-panel.active{display:block}
+.ws-panel-title{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.ws-panel-title::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--blue);display:block}
+
+/* screenplay editor */
+.script-editor{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;line-height:1.9;font-size:14.5px;min-height:500px;position:relative}
+.script-editor .scene{color:var(--gold);font-weight:700;font-size:13px;letter-spacing:1px;margin-top:24px;margin-bottom:8px}
+.script-editor .scene:first-child{margin-top:0}
+.script-editor .action{color:var(--text2);margin-bottom:12px}
+.script-editor .dialogue-wrap{margin:12px 40px}
+.script-editor .character{color:var(--teal);font-size:13px;font-weight:700;letter-spacing:.5px;text-align:center}
+.script-editor .dialogue{color:var(--text);text-align:center;font-size:14px;margin-top:4px}
+.editing-badge{position:absolute;top:12px;right:12px;background:rgba(245,166,35,.12);border:1px solid rgba(245,166,35,.3);border-radius:6px;padding:3px 10px;font-size:11px;color:var(--gold);display:flex;align-items:center;gap:4px}
+
+/* shooting script */
+.shot-table{width:100%;border-collapse:collapse}
+.shot-table th{background:var(--bg3);color:var(--text2);font-size:12px;text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);font-weight:600;letter-spacing:.5px}
+.shot-table td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:top}
+.shot-table tr:last-child td{border-bottom:none}
+.shot-table tr:hover td{background:rgba(255,255,255,.02)}
+.shot-num{font-weight:700;color:var(--blue)}
+.shot-type{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;background:rgba(139,92,246,.15);color:var(--purple)}
+.shot-dur{color:var(--text2);font-size:12px}
+
+/* characters and storyboard */
+.chars-section{margin-bottom:28px}
+.chars-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.char-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.char-thumb{height:130px;display:flex;align-items:center;justify-content:center;font-size:52px;background:linear-gradient(135deg,var(--bg3),var(--bg4))}
+.char-info{padding:10px 12px}
+.char-name{font-size:13px;font-weight:600}
+.char-desc{font-size:11px;color:var(--text2);margin-top:3px;line-height:1.5}
+.storyboard-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.board-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.board-img{height:80px;display:flex;align-items:center;justify-content:center;font-size:28px;background:var(--bg3);position:relative}
+.board-seq{position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:4px;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--text2)}
+.board-desc{padding:6px 8px;font-size:10px;color:var(--text2);line-height:1.5}
+
+/* media assets */
+.media-section{margin-bottom:28px}
+.media-section-label{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.music-track{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:8px;cursor:pointer;transition:border-color .2s}
+.music-track:hover{border-color:var(--blue)}
+.music-track.selected{border-color:var(--blue);background:rgba(79,142,247,.07)}
+.track-play{width:36px;height:36px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.music-track.selected .track-play{background:var(--blue)}
+.track-info{flex:1}
+.track-name{font-size:13px;font-weight:500}
+.track-meta{font-size:11px;color:var(--text2);margin-top:2px}
+.track-wave{flex:1;height:24px;display:flex;align-items:center;gap:1px;opacity:.5}
+.track-bar{width:3px;background:var(--blue);border-radius:1px;animation:wave 1.2s ease-in-out infinite}
+.track-bar:nth-child(2n){animation-delay:.1s}
+.track-bar:nth-child(3n){animation-delay:.25s}
+@keyframes wave{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+.track-dur{font-size:12px;color:var(--text2);flex-shrink:0}
+
+.video-clips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.clip-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:border-color .2s}
+.clip-card:hover{border-color:var(--blue)}
+.clip-card.selected{border-color:var(--blue)}
+.clip-thumb{height:80px;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--bg3);position:relative}
+.clip-dur{position:absolute;bottom:4px;right:6px;font-size:10px;background:rgba(0,0,0,.7);padding:1px 5px;border-radius:3px;color:#fff}
+.clip-name{padding:6px 8px;font-size:11px;color:var(--text2)}
+
+/* final video */
+.final-player{background:#000;border-radius:var(--radius-lg);aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;margin-bottom:20px}
+.final-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(79,142,247,.2),rgba(139,92,246,.2));display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+.play-btn{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;backdrop-filter:blur(8px);transition:all .2s}
+.play-btn:hover{background:rgba(255,255,255,.25);transform:scale(1.05)}
+.final-meta{text-align:center}
+.final-meta h3{font-size:18px;font-weight:700}
+.final-meta p{font-size:13px;color:rgba(255,255,255,.6);margin-top:4px}
+.final-info-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.final-stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center}
+.final-stat-val{font-size:18px;font-weight:700;color:var(--blue)}
+.final-stat-key{font-size:11px;color:var(--text2);margin-top:3px}
+.export-row{display:flex;gap:10px;margin-top:16px}
+.export-btn{flex:1;padding:11px;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .15s;text-align:center}
+.export-btn.primary{background:linear-gradient(135deg,#4f8ef7,#6d4fe8);color:#fff}
+.export-btn.ghost{background:var(--bg3);color:var(--text);border:1px solid var(--border)}
+.export-btn:hover{opacity:.85}
+
+/* ── CHAT PANEL ── */
+.chat-header{height:52px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0}
+.chat-header-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#4f8ef7,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:14px}
+.chat-header-label{font-size:14px;font-weight:600}
+.chat-header-status{margin-left:auto;font-size:12px;color:var(--green);display:flex;align-items:center;gap:4px}
+.chat-header-status::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--green)}
+
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.msg.ai .msg-bubble{background:var(--bg3);color:var(--text);border:1px solid var(--border);border-top-left-radius:4px}
+.msg.user{flex-direction:row-reverse}
+.msg.user .msg-bubble{background:linear-gradient(135deg,rgba(79,142,247,.2),rgba(109,79,232,.2));border:1px solid rgba(79,142,247,.3);color:var(--text);border-top-right-radius:4px}
+.msg-avatar{width:26px;height:26px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px}
+.msg.ai .msg-avatar{background:linear-gradient(135deg,#4f8ef7,#8b5cf6)}
+.msg.user .msg-avatar{background:linear-gradient(135deg,#f5a623,#e8821a);color:#000;font-weight:700}
+.msg-bubble{padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.6;max-width:280px}
+.msg-bubble strong{color:var(--blue)}
+.msg-time{font-size:10px;color:var(--text3);margin-top:4px;align-self:flex-end;flex-shrink:0}
+
+.typing{display:flex;align-items:center;gap:4px;padding:10px 14px}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--text3);animation:blink 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+
+.chat-footer{padding:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.chat-input-row{background:var(--bg3);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;transition:border-color .2s}
+.chat-input-row:focus-within{border-color:rgba(79,142,247,.5)}
+.chat-input-row input{flex:1;background:transparent;border:none;outline:none;font-size:13px;color:var(--text);padding:7px 0}
+.chat-input-row input::placeholder{color:var(--text3)}
+.chat-send{width:30px;height:30px;border-radius:6px;background:var(--blue);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;transition:opacity .15s}
+.chat-send:hover{opacity:.8}
+.confirm-btn{width:100%;padding:11px;background:linear-gradient(135deg,#4f8ef7,#6d4fe8);border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s;display:flex;align-items:center;justify-content:center;gap:6px}
+.confirm-btn:hover{opacity:.9}
+.confirm-btn.disabled{opacity:.4;cursor:not-allowed;background:var(--bg4)}
+.confirm-hint{font-size:11px;color:var(--text3);text-align:center}
+
+/* loading shimmer */
+.shimmer{background:linear-gradient(90deg,var(--bg3) 25%,var(--bg4) 50%,var(--bg3) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* generating overlay */
+.gen-overlay{position:absolute;inset:0;background:rgba(12,12,14,.85);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;border-radius:var(--radius-lg)}
+.gen-spinner{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gen-label{font-size:14px;color:var(--text2)}
+.gen-progress{width:200px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.gen-progress-bar{height:100%;background:var(--blue);border-radius:2px;transition:width .5s}
+
+/* toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 20px;font-size:13px;color:var(--text);display:none;z-index:999;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.toast.show{display:block;animation:fadeInUp .25s}
+@keyframes fadeInUp{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* util */
+.flex{display:flex}.items-center{align-items:center}.gap-8{gap:8px}.mt-4{margin-top:4px}
+.pb-40{padding-bottom:40px}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════
+     PAGE 1 – HOMEPAGE
+════════════════════════════════ -->
+<div id="page-home">
+  <nav class="nav">
+    <div class="nav-logo">
+      <svg viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="7" fill="#00c4b4"/>
+        <rect x="5" y="8" width="18" height="13" rx="2" fill="#fff" opacity=".15"/>
+        <rect x="5" y="8" width="18" height="13" rx="2" stroke="#fff" stroke-width="1.5"/>
+        <circle cx="14" cy="14.5" r="2.5" fill="#fff"/>
+        <path d="M8 25 L10 22 L18 22 L20 25" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      LibTV
+    </div>
+    <div class="nav-pill gold">🏆 创作者挑战赛</div>
+    <div class="nav-icon">⟳</div>
+    <div class="nav-icon">👤</div>
+    <div class="nav-icon">?</div>
+    <div class="nav-icon">🔔</div>
+    <div class="nav-pill teal">🛒 会员超市</div>
+    <div class="nav-pill ghost">💎 会员中心</div>
+    <div class="nav-pill ghost">⚡ 300</div>
+    <div class="nav-pill ghost">团队</div>
+    <div class="avatar">A</div>
+  </nav>
+
+  <!-- AGENT HERO -->
+  <div class="home-hero">
+    <div class="hero-badge"><span></span> AI 视频创作 · 全新体验</div>
+    <h1 class="hero-title">描述你的创意，<em>AI 来拍片</em></h1>
+    <p class="hero-sub">从剧本到成片，分步骤协作，全程掌控创作节奏</p>
+    <div class="agent-input-box" id="homeInput">
+      <input id="homePrompt" placeholder="例如：一个关于孤独城市旅人的叙事短片，忧郁的蓝色调…" />
+      <button class="agent-send-btn" onclick="startCreation()">开始创作 →</button>
+    </div>
+    <div class="example-chips">
+      <div class="chip" onclick="fillPrompt('一个都市独居女孩在深夜便利店偶遇故人的温暖短片')">🌙 都市夜遇短片</div>
+      <div class="chip" onclick="fillPrompt('科技品牌宣传片，极简未来感，展现产品突破性设计')">🚀 科技品牌宣传片</div>
+      <div class="chip" onclick="fillPrompt('复古港风 MV，年代感色调，讲述一段没有结局的爱情')">🎵 港风复古 MV</div>
+      <div class="chip" onclick="fillPrompt('记录一位陶艺师傅的一天，纪录片风格，沉静克制')">🏺 手艺人纪录片</div>
+    </div>
+  </div>
+
+  <!-- CAROUSEL -->
+  <div class="carousel-wrap" style="margin:0 24px">
+    <div style="height:240px;background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);display:flex;align-items:center;padding:32px;position:relative">
+      <div style="max-width:320px">
+        <div style="font-size:11px;color:rgba(255,255,255,.5);letter-spacing:2px;margin-bottom:10px">FEATURED</div>
+        <h2 style="font-size:32px;font-weight:900;line-height:1.15;letter-spacing:-.5px">PLAYGROUND</h2>
+        <p style="color:rgba(255,255,255,.6);font-size:13px;margin-top:10px">A DAY IN THE LIFE · ANDREW JACKSON · B-RYAN</p>
+        <div style="margin-top:16px;display:flex;gap:8px">
+          <div style="padding:6px 16px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:20px;font-size:12px;backdrop-filter:blur(8px);cursor:pointer">▶ 播放</div>
+          <div style="padding:6px 16px;background:transparent;border:1px solid rgba(255,255,255,.2);border-radius:20px;font-size:12px;cursor:pointer">+ 收藏</div>
+        </div>
+      </div>
+      <div style="position:absolute;right:0;top:0;bottom:0;width:55%;background:linear-gradient(90deg,#0f3460,transparent);display:flex;align-items:center;justify-content:center;font-size:80px;opacity:.3">🎬</div>
+    </div>
+    <div class="carousel-dots" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px">
+      <div class="dot active"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+  </div>
+
+  <!-- RECENT PROJECTS -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">个人最近项目</div>
+      <div class="section-more">全部项目 ›</div>
+    </div>
+    <div class="projects-grid">
+      <div class="project-new" onclick="startCreation()">
+        <div class="project-new-badge">支持对话创作</div>
+        <div class="project-new-icon">+</div>
+        <div class="project-new-label">开始创作</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px">Seedance 2.0</div>
+      </div>
+      <div class="project-card" onclick="showToast('打开项目...')">
+        <div class="project-thumb-placeholder">🌃</div>
+        <div class="project-title">The forth day</div>
+        <div class="project-time">编辑于 5 分钟前</div>
+      </div>
+      <div class="project-card" onclick="showToast('打开项目...')">
+        <div class="project-thumb-placeholder">🎭</div>
+        <div class="project-title">The forth day</div>
+        <div class="project-time">编辑于 5 分钟前</div>
+      </div>
+      <div class="project-card" onclick="showToast('打开项目...')">
+        <div class="project-thumb-placeholder">🏙️</div>
+        <div class="project-title">The forth day</div>
+        <div class="project-time">编辑于 5 分钟前</div>
+      </div>
+      <div class="project-card" onclick="showToast('打开项目...')">
+        <div class="project-thumb-placeholder">🌊</div>
+        <div class="project-title">The forth day</div>
+        <div class="project-time">编辑于 5 分钟前</div>
+      </div>
+      <div class="project-card" onclick="showToast('打开项目...')">
+        <div class="project-thumb-placeholder">🎪</div>
+        <div class="project-title">The forth day</div>
+        <div class="project-time">编辑于 5 分钟前</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TV SHOW -->
+  <div class="section pb-40">
+    <div class="section-header">
+      <div class="section-title">TV Show</div>
+      <div class="section-more">全部项目 ›</div>
+    </div>
+    <div class="filter-bar">
+      <div class="filter-tag active">全部</div>
+      <div class="filter-tag">精选画布</div>
+      <div class="filter-tag">品牌广告动画</div>
+      <div class="filter-tag">MV创意</div>
+      <div class="filter-tag">叙事短片</div>
+      <div class="filter-tag">教程</div>
+      <div class="filter-tag">其他</div>
+      <div class="filter-tag" style="color:var(--gold);border-color:rgba(245,166,35,.3)">🏆 百万奖金等你拿</div>
+    </div>
+    <div class="show-grid">
+      <div class="show-card"><div class="show-thumb-placeholder">🌌</div><div class="show-meta"><div class="show-avatar">唐</div><div class="show-author">唐伟崇</div></div><div class="show-desc">如果世界终将赛博，这是我们留给未来的彩蛋之一</div></div>
+      <div class="show-card"><div class="show-thumb-placeholder">🚢</div><div class="show-meta"><div class="show-avatar">王</div><div class="show-author">王多鱼</div></div><div class="show-desc">船上的浪漫主义 – AIGC短片《...》</div></div>
+      <div class="show-card"><div class="show-thumb-placeholder">🌸</div><div class="show-meta"><div class="show-avatar">A</div><div class="show-author">AIGC精选</div></div><div class="show-desc">《奇谈》EP08AIIU短片《花与镜》</div></div>
+      <div class="show-card"><div class="show-thumb-placeholder">💼</div><div class="show-meta"><div class="show-avatar">J</div><div class="show-author">JINGXI</div></div><div class="show-desc">窥见自我：一场求职独白｜叙事短片</div></div>
+      <div class="show-card"><div class="show-thumb-placeholder">🌈</div><div class="show-meta"><div class="show-avatar">薛</div><div class="show-author">薛定谔的羊</div></div><div class="show-desc">未来城市：赛博霓虹</div></div>
+      <div class="show-card"><div class="show-thumb-placeholder">🔭</div><div class="show-meta"><div class="show-avatar">星</div><div class="show-author">星球研究所</div></div><div class="show-desc">时间在野生的郁葱里</div></div>
+      <div class="show-card"><div class="show-thumb-placeholder">🎪</div><div class="show-meta"><div class="show-avatar">A</div><div class="show-author">AIGC精选</div></div><div class="show-desc">船上的浪漫主义 – AIGC短片《堂吉柯德与海》</div></div>
+      <div class="show-card"><div class="show-thumb-placeholder">📱</div><div class="show-meta"><div class="show-avatar">L</div><div class="show-author">Lilin954</div></div><div class="show-desc">未来城市：赛博霓虹</div></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════
+     PAGE 2 – AGENT WORKSPACE
+════════════════════════════════ -->
+<div id="page-workspace">
+
+  <!-- workspace nav -->
+  <div class="ws-nav">
+    <div class="nav-logo" onclick="goHome()" style="margin-right:0">
+      <svg viewBox="0 0 28 28" fill="none" width="22" height="22">
+        <rect width="28" height="28" rx="7" fill="#00c4b4"/>
+        <rect x="5" y="8" width="18" height="13" rx="2" fill="#fff" opacity=".15"/>
+        <rect x="5" y="8" width="18" height="13" rx="2" stroke="#fff" stroke-width="1.5"/>
+        <circle cx="14" cy="14.5" r="2.5" fill="#fff"/>
+        <path d="M8 25 L10 22 L18 22 L20 25" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      LibTV
+    </div>
+    <div style="width:1px;height:20px;background:var(--border);margin:0 12px"></div>
+    <div class="ws-project-name" id="wsProjectName">新项目</div>
+    <div class="ws-actions">
+      <button class="ws-btn ghost" onclick="goHome()">← 返回首页</button>
+      <button class="ws-btn ghost" onclick="showToast('已保存草稿 ✓')">保存草稿</button>
+      <button class="ws-btn primary" id="exportBtn" style="display:none" onclick="showToast('正在导出视频...')">导出成片</button>
+    </div>
+  </div>
+
+  <!-- steps bar -->
+  <div class="steps-bar">
+    <div class="step-item active" id="step-0" onclick="jumpStep(0)">
+      <div class="step-node"><div class="step-circle">1</div><div class="step-label">剧本</div></div>
+    </div>
+    <div class="step-connector" id="conn-0"></div>
+    <div class="step-item" id="step-1" onclick="jumpStep(1)">
+      <div class="step-node"><div class="step-circle">2</div><div class="step-label">脚本</div></div>
+    </div>
+    <div class="step-connector" id="conn-1"></div>
+    <div class="step-item" id="step-2" onclick="jumpStep(2)">
+      <div class="step-node"><div class="step-circle">3</div><div class="step-label">角色 & 分镜</div></div>
+    </div>
+    <div class="step-connector" id="conn-2"></div>
+    <div class="step-item" id="step-3" onclick="jumpStep(3)">
+      <div class="step-node"><div class="step-circle">4</div><div class="step-label">媒体素材</div></div>
+    </div>
+    <div class="step-connector" id="conn-3"></div>
+    <div class="step-item" id="step-4" onclick="jumpStep(4)">
+      <div class="step-node"><div class="step-circle">5</div><div class="step-label">成片</div></div>
+    </div>
+  </div>
+
+  <!-- workspace body -->
+  <div class="ws-body">
+
+    <!-- LEFT PANELS -->
+    <div class="ws-left">
+
+      <!-- STEP 0: 剧本 -->
+      <div class="ws-panel active" id="panel-0">
+        <div class="ws-panel-title">剧本草稿</div>
+        <div class="script-editor" id="scriptContent">
+          <div class="editing-badge">✏️ 可直接编辑</div>
+          <div class="scene">第一幕 · 深夜便利店 外景 — 夜</div>
+          <div class="action">霓虹灯在潮湿的路面上映出五彩斑斓的倒影。深夜十一点，城市开始蜕去白日的面具。便利店的玻璃橱窗透着暖光，像是黑夜里唯一的眼睛。</div>
+          <div class="action"><strong style="color:var(--text)">小悠</strong>（26岁，设计师，背着装满稿纸的双肩包）驻足在门外，望着玻璃上自己的倒影愣了片刻，推门而入。</div>
+
+          <div class="scene">第二幕 · 便利店 内景 — 夜</div>
+          <div class="action">货架灯光均匀而疲倦。店内只有便利店音乐和冰柜的嗡鸣。小悠走向饮料区，无意识地拿起一瓶罐装咖啡——然后停下了。</div>
+          <div class="action">货架对面，一个男人也伸手拿了同款咖啡。两人视线在货架缝隙间相遇。</div>
+          <div class="dialogue-wrap">
+            <div class="character">小悠</div>
+            <div class="dialogue">……陈然？</div>
+          </div>
+          <div class="action"><strong style="color:var(--text)">陈然</strong>（28岁，摄影师，镜头包斜跨）愣了一秒，嘴角缓缓扬起。</div>
+          <div class="dialogue-wrap">
+            <div class="character">陈然</div>
+            <div class="dialogue">好久不见。你还喝这个牌子。</div>
+          </div>
+
+          <div class="scene">第三幕 · 便利店门口 台阶 — 夜</div>
+          <div class="action">两人坐在门口台阶上，手里各捧着一罐咖啡，沉默比语言更多。远处传来救护车的鸣笛，渐渐消散在夜风里。</div>
+          <div class="dialogue-wrap">
+            <div class="character">小悠</div>
+            <div class="dialogue">你现在在拍什么？</div>
+          </div>
+          <div class="dialogue-wrap">
+            <div class="character">陈然</div>
+            <div class="dialogue">（停顿）普通人的夜晚。<br>你觉得……这算什么题材？</div>
+          </div>
+          <div class="action">小悠看着路边流过的汽车尾灯，没有回答。或许这个瞬间本身就是答案。</div>
+          <div style="margin-top:20px;padding:14px;background:rgba(79,142,247,.07);border:1px solid rgba(79,142,247,.2);border-radius:8px;font-size:13px;color:var(--text2)">
+            📝 全文约 1,200 字 · 预计片长 <strong style="color:var(--text)">4–6 分钟</strong> · 3 个场景 · 2 位主角
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 1: 脚本 -->
+      <div class="ws-panel" id="panel-1">
+        <div class="ws-panel-title">分镜脚本</div>
+        <table class="shot-table">
+          <thead>
+            <tr>
+              <th>镜号</th><th>景别</th><th>镜头运动</th><th>画面描述</th><th>台词 / 音效</th><th>时长</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="shot-num">S01</td><td><span class="shot-type">远景</span></td><td>固定</td><td>城市夜景航拍，霓虹与路灯交织</td><td>环境音：雨后城市</td><td class="shot-dur">6s</td></tr>
+            <tr><td class="shot-num">S02</td><td><span class="shot-type">全景</span></td><td>缓推</td><td>便利店外景，玻璃反光，小悠驻足</td><td>轻音乐渐入</td><td class="shot-dur">4s</td></tr>
+            <tr><td class="shot-num">S03</td><td><span class="shot-type">中景</span></td><td>跟随</td><td>小悠推门入店，背包轮廓侧面</td><td>门铃声 ding</td><td class="shot-dur">3s</td></tr>
+            <tr><td class="shot-num">S04</td><td><span class="shot-type">近景</span></td><td>固定</td><td>货架间，小悠手触咖啡罐，停顿</td><td>冰柜嗡鸣</td><td class="shot-dur">3s</td></tr>
+            <tr><td class="shot-num">S05</td><td><span class="shot-type">特写</span></td><td>推镜</td><td>货架缝隙，两人视线相遇</td><td>音乐停顿</td><td class="shot-dur">2s</td></tr>
+            <tr><td class="shot-num">S06</td><td><span class="shot-type">中景</span></td><td>固定</td><td>小悠表情，认出陈然，轻微震惊</td><td>台词：陈然？</td><td class="shot-dur">3s</td></tr>
+            <tr><td class="shot-num">S07</td><td><span class="shot-type">中景</span></td><td>固定</td><td>陈然愣一秒，缓缓微笑</td><td>台词：好久不见</td><td class="shot-dur">4s</td></tr>
+            <tr><td class="shot-num">S08</td><td><span class="shot-type">全景</span></td><td>固定</td><td>两人并排坐在台阶，各捧咖啡</td><td>远处救护车鸣笛</td><td class="shot-dur">5s</td></tr>
+            <tr><td class="shot-num">S09</td><td><span class="shot-type">近景</span></td><td>慢推</td><td>小悠侧脸，望向远处车流</td><td>台词对话</td><td class="shot-dur">6s</td></tr>
+            <tr><td class="shot-num">S10</td><td><span class="shot-type">远景</span></td><td>固定</td><td>两人剪影在便利店暖光前，车流过境</td><td>音乐渐强，收尾</td><td class="shot-dur">5s</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:16px;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text2);display:flex;justify-content:space-between">
+          <span>共 10 个镜头</span><span>预计时长：<strong style="color:var(--text)">41 秒</strong></span><span>场景数：<strong style="color:var(--text)">3</strong></span>
+        </div>
+      </div>
+
+      <!-- STEP 2: 角色 & 分镜 -->
+      <div class="ws-panel" id="panel-2">
+        <div class="chars-section">
+          <div class="ws-panel-title">角色设计</div>
+          <div class="chars-grid">
+            <div class="char-card">
+              <div class="char-thumb">👩</div>
+              <div class="char-info">
+                <div class="char-name">小悠</div>
+                <div class="char-desc">26岁设计师 · 黑色卫衣双肩包 · 短发 · 略带疲惫的眼神 · 气质内敛</div>
+              </div>
+            </div>
+            <div class="char-card">
+              <div class="char-thumb">👨</div>
+              <div class="char-info">
+                <div class="char-name">陈然</div>
+                <div class="char-desc">28岁摄影师 · 卡其色工装 · 斜挎镜头包 · 发型随意 · 笑容温柔</div>
+              </div>
+            </div>
+            <div class="char-card">
+              <div class="char-thumb">🏪</div>
+              <div class="char-info">
+                <div class="char-name">场景氛围</div>
+                <div class="char-desc">深夜便利店 · 暖黄灯光 · 蓝紫霓虹反光 · 微雨后湿地 · 孤独城市感</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="ws-panel-title">分镜图</div>
+          <div class="storyboard-grid">
+            <div class="board-card"><div class="board-img">🌃<div class="board-seq">S01</div></div><div class="board-desc">城市夜景远景，霓虹叠影</div></div>
+            <div class="board-card"><div class="board-img">🏪<div class="board-seq">S02</div></div><div class="board-desc">便利店外景，小悠驻足</div></div>
+            <div class="board-card"><div class="board-img">🚪<div class="board-seq">S03</div></div><div class="board-desc">推门入店，侧背跟随</div></div>
+            <div class="board-card"><div class="board-img">☕<div class="board-seq">S04</div></div><div class="board-desc">货架前，手触咖啡罐</div></div>
+            <div class="board-card"><div class="board-img">👀<div class="board-seq">S05</div></div><div class="board-desc">货架缝隙间目光相遇</div></div>
+            <div class="board-card"><div class="board-img">😮<div class="board-seq">S06</div></div><div class="board-desc">小悠神情，惊讶认出</div></div>
+            <div class="board-card"><div class="board-img">😊<div class="board-seq">S07</div></div><div class="board-desc">陈然微笑，暖光侧打</div></div>
+            <div class="board-card"><div class="board-img">🌆<div class="board-seq">S08-10</div></div><div class="board-desc">台阶双人剪影，城市远景收尾</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: 媒体素材 -->
+      <div class="ws-panel" id="panel-3">
+        <div class="media-section">
+          <div class="ws-panel-title">背景音乐</div>
+          <div class="media-section-label">AI 推荐曲目</div>
+          <div class="music-track selected" onclick="selectTrack(this)">
+            <div class="track-play">▶</div>
+            <div class="track-info">
+              <div class="track-name">Late Night Wander</div>
+              <div class="track-meta">城市氛围 · Lo-fi · 慢板</div>
+            </div>
+            <div class="track-wave">
+              <div class="track-bar" style="height:8px"></div><div class="track-bar" style="height:16px"></div><div class="track-bar" style="height:12px"></div><div class="track-bar" style="height:20px"></div><div class="track-bar" style="height:10px"></div><div class="track-bar" style="height:18px"></div><div class="track-bar" style="height:14px"></div><div class="track-bar" style="height:22px"></div><div class="track-bar" style="height:8px"></div><div class="track-bar" style="height:16px"></div>
+            </div>
+            <div class="track-dur">3:24</div>
+          </div>
+          <div class="music-track" onclick="selectTrack(this)">
+            <div class="track-play">▶</div>
+            <div class="track-info">
+              <div class="track-name">Neon Rain</div>
+              <div class="track-meta">电子氛围 · 合成器 · 忧郁</div>
+            </div>
+            <div class="track-wave" style="opacity:.3">
+              <div class="track-bar" style="height:14px"></div><div class="track-bar" style="height:20px"></div><div class="track-bar" style="height:8px"></div><div class="track-bar" style="height:18px"></div><div class="track-bar" style="height:24px"></div><div class="track-bar" style="height:12px"></div><div class="track-bar" style="height:16px"></div><div class="track-bar" style="height:10px"></div><div class="track-bar" style="height:20px"></div><div class="track-bar" style="height:14px"></div>
+            </div>
+            <div class="track-dur">4:07</div>
+          </div>
+          <div class="music-track" onclick="selectTrack(this)">
+            <div class="track-play">▶</div>
+            <div class="track-info">
+              <div class="track-name">Empty Convenience</div>
+              <div class="track-meta">极简钢琴 · 空灵 · 冥想</div>
+            </div>
+            <div class="track-wave" style="opacity:.3">
+              <div class="track-bar" style="height:10px"></div><div class="track-bar" style="height:6px"></div><div class="track-bar" style="height:18px"></div><div class="track-bar" style="height:8px"></div><div class="track-bar" style="height:14px"></div><div class="track-bar" style="height:20px"></div><div class="track-bar" style="height:6px"></div><div class="track-bar" style="height:12px"></div><div class="track-bar" style="height:16px"></div><div class="track-bar" style="height:10px"></div>
+            </div>
+            <div class="track-dur">2:58</div>
+          </div>
+        </div>
+
+        <div class="media-section">
+          <div class="ws-panel-title">视频片段</div>
+          <div class="media-section-label">AI 生成素材 · 10 个镜头</div>
+          <div class="video-clips">
+            <div class="clip-card selected"><div class="clip-thumb">🌃<div class="clip-dur">0:06</div></div><div class="clip-name">S01 城市夜景远景</div></div>
+            <div class="clip-card selected"><div class="clip-thumb">🏪<div class="clip-dur">0:04</div></div><div class="clip-name">S02 便利店外景</div></div>
+            <div class="clip-card selected"><div class="clip-thumb">🚶<div class="clip-dur">0:03</div></div><div class="clip-name">S03 入店跟随</div></div>
+            <div class="clip-card selected"><div class="clip-thumb">🤚<div class="clip-dur">0:03</div></div><div class="clip-name">S04 触碰咖啡罐</div></div>
+            <div class="clip-card selected"><div class="clip-thumb">👁️<div class="clip-dur">0:02</div></div><div class="clip-name">S05 视线相遇</div></div>
+            <div class="clip-card selected"><div class="clip-thumb">😮<div class="clip-dur">0:03</div></div><div class="clip-name">S06 小悠神情</div></div>
+            <div class="clip-card selected"><div class="clip-thumb">😊<div class="clip-dur">0:04</div></div><div class="clip-name">S07 陈然微笑</div></div>
+            <div class="clip-card selected"><div class="clip-thumb">🌆<div class="clip-dur">0:05</div></div><div class="clip-name">S08-10 台阶结尾</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4: 成片 -->
+      <div class="ws-panel" id="panel-4">
+        <div class="ws-panel-title">成片预览</div>
+        <div class="final-player">
+          <div class="final-overlay">
+            <div class="play-btn">▶</div>
+            <div class="final-meta">
+              <h3>深夜便利店</h3>
+              <p>叙事短片 · 4K · 41秒</p>
+            </div>
+          </div>
+        </div>
+        <div class="final-info-bar">
+          <div class="final-stat"><div class="final-stat-val">41s</div><div class="final-stat-key">总时长</div></div>
+          <div class="final-stat"><div class="final-stat-val">10</div><div class="final-stat-key">镜头数</div></div>
+          <div class="final-stat"><div class="final-stat-val">4K</div><div class="final-stat-key">分辨率</div></div>
+          <div class="final-stat"><div class="final-stat-val">24fps</div><div class="final-stat-key">帧率</div></div>
+        </div>
+        <div class="export-row">
+          <button class="export-btn primary" onclick="showToast('正在导出 MP4...')">⬇ 导出 MP4</button>
+          <button class="export-btn ghost" onclick="showToast('已发布到 LibTV')">🚀 发布到 LibTV</button>
+          <button class="export-btn ghost" onclick="showToast('已复制分享链接')">🔗 分享</button>
+        </div>
+      </div>
+
+    </div><!-- /ws-left -->
+
+    <!-- RIGHT: CHAT PANEL -->
+    <div class="ws-right">
+      <div class="chat-header">
+        <div class="chat-header-icon">✨</div>
+        <div class="chat-header-label">AI 创作助手</div>
+        <div class="chat-header-status">在线</div>
+      </div>
+
+      <div class="chat-msgs" id="chatMsgs">
+        <!-- messages injected by JS -->
+      </div>
+
+      <div class="chat-footer">
+        <div class="chat-input-row">
+          <input id="chatInput" placeholder="和 AI 对话，调整当前阶段内容…" onkeydown="if(event.key==='Enter')sendMsg()"/>
+          <button class="chat-send" onclick="sendMsg()">↑</button>
+        </div>
+        <button class="confirm-btn" id="confirmBtn" onclick="confirmStep()">
+          <span id="confirmLabel">确认剧本，开始写脚本 →</span>
+        </button>
+        <div class="confirm-hint" id="confirmHint">确认后将进入下一阶段，可随时返回修改</div>
+      </div>
+    </div>
+
+  </div><!-- /ws-body -->
+</div><!-- /page-workspace -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let currentStep = 0;
+let userPrompt = '';
+const TOTAL_STEPS = 5;
+const stepConfirmLabels = [
+  '确认剧本，开始写分镜脚本 →',
+  '确认脚本，开始生成角色 & 分镜图 →',
+  '确认角色 & 分镜，开始生成媒体素材 →',
+  '确认素材，开始合成成片 →',
+  '✓ 创作完成'
+];
+const stepConfirmHints = [
+  '确认后 AI 将根据剧本生成详细分镜脚本',
+  '确认后 AI 将生成角色设定和分镜参考图',
+  '确认后 AI 将生成背景音乐和视频片段',
+  '确认后 AI 将剪辑合成最终视频',
+  '可导出或发布你的视频'
+];
+const stepMessages = [
+  [
+    {role:'ai', text:'你好！我已根据你的创意写好了剧本初稿。这是一个关于<strong>深夜偶遇故人</strong>的都市短片，三幕结构，预计片长 4-6 分钟。\n\n你可以直接点击左侧文字进行编辑，或者告诉我需要调整的方向。'},
+    {role:'ai', text:'💡 几个可以优化的方向：\n· 增加内心独白旁白\n· 调整结局走向（开放 / 和解）\n· 修改人物背景设定'}
+  ],
+  [
+    {role:'ai', text:'剧本已确认！我为你拆分了 <strong>10 个镜头</strong>的分镜脚本，涵盖景别、运动方式和时长估算。\n\n你觉得 S05（货架缝隙目光相遇）的特写是否够有力？可以告诉我调整。'}
+  ],
+  [
+    {role:'ai', text:'根据剧本，我生成了两位主角的角色设定和 8 个关键分镜图。\n\n小悠和陈然的<strong>服装风格和光影氛围</strong>已与剧本一致，你可以点击角色卡片查看详情。'},
+    {role:'ai', text:'如果对某个分镜构图不满意，可以告诉我，我来重新生成。'}
+  ],
+  [
+    {role:'ai', text:'媒体素材生成完毕！为你推荐了 3 首背景音乐，已默认选择最匹配剧情的 <strong>Late Night Wander</strong>。\n\n10 个视频片段已全部生成，可点击预览单个片段。'},
+    {role:'ai', text:'🎵 建议：可以在 S08-10 的台阶剪影部分逐渐加大音量，制造情绪收拢感。'}
+  ],
+  [
+    {role:'ai', text:'🎉 成片合成完成！<strong>《深夜便利店》</strong>已渲染为 4K 24fps，总时长 41 秒。\n\n你可以预览、导出 MP4 或直接发布到 LibTV。'},
+    {role:'ai', text:'整体节奏流畅，建议在 S05 前增加 0.5 秒的停顿以强化戏剧张力。需要我重新渲染吗？'}
+  ]
+];
+
+// ── HOMEPAGE ──
+function fillPrompt(text) {
+  document.getElementById('homePrompt').value = text;
+  document.getElementById('homeInput').classList.add('active');
+}
+
+function startCreation() {
+  const prompt = document.getElementById('homePrompt').value.trim() ||
+    '一个都市独居女孩在深夜便利店偶遇故人的温暖短片';
+  userPrompt = prompt;
+
+  // derive project name from prompt (first 12 chars)
+  const name = prompt.slice(0,12) + (prompt.length > 12 ? '…' : '');
+  document.getElementById('wsProjectName').textContent = name;
+
+  // reset state
+  currentStep = 0;
+  renderStep(0, true);
+
+  document.getElementById('page-home').style.display = 'none';
+  const ws = document.getElementById('page-workspace');
+  ws.style.display = 'flex';
+  ws.classList.add('active');
+
+  // show initial AI thinking + messages
+  const msgs = document.getElementById('chatMsgs');
+  msgs.innerHTML = '';
+  addUserMsg('「' + prompt.slice(0,30) + (prompt.length>30?'…':'') + '」');
+  setTimeout(() => {
+    addTyping(1800, () => {
+      stepMessages[0].forEach((m, i) => {
+        setTimeout(() => addAIMsg(m.text), i * 600);
+      });
+    });
+  }, 400);
+}
+
+function goHome() {
+  document.getElementById('page-home').style.display = 'block';
+  document.getElementById('page-workspace').style.display = 'none';
+  document.getElementById('page-workspace').classList.remove('active');
+}
+
+// ── STEP CONTROL ──
+function renderStep(step, reset) {
+  // update steps bar
+  for (let i = 0; i < TOTAL_STEPS; i++) {
+    const el = document.getElementById('step-' + i);
+    el.classList.remove('active','done');
+    if (i < step) el.classList.add('done');
+    else if (i === step) el.classList.add('active');
+
+    const circle = el.querySelector('.step-circle');
+    if (i < step) circle.innerHTML = '✓';
+    else circle.innerHTML = i + 1;
+  }
+  for (let i = 0; i < TOTAL_STEPS - 1; i++) {
+    const c = document.getElementById('conn-' + i);
+    c.classList.toggle('done', i < step);
+  }
+
+  // panels
+  document.querySelectorAll('.ws-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + step).classList.add('active');
+
+  // confirm button
+  const btn = document.getElementById('confirmBtn');
+  const label = document.getElementById('confirmLabel');
+  const hint = document.getElementById('confirmHint');
+  label.textContent = stepConfirmLabels[step];
+  hint.textContent = stepConfirmHints[step];
+  if (step === TOTAL_STEPS - 1) {
+    btn.style.background = 'linear-gradient(135deg,#22c55e,#16a34a)';
+    btn.onclick = () => showToast('🎉 恭喜！视频创作完成');
+    document.getElementById('exportBtn').style.display = 'block';
+  }
+}
+
+function confirmStep() {
+  if (currentStep >= TOTAL_STEPS - 1) {
+    showToast('🎉 视频已完成，可以导出或发布！');
+    return;
+  }
+  const nextStep = currentStep + 1;
+  const msgs = document.getElementById('chatMsgs');
+
+  // show generating state in left panel
+  const panel = document.getElementById('panel-' + nextStep);
+  const overlay = document.createElement('div');
+  overlay.className = 'gen-overlay';
+  overlay.id = 'genOverlay';
+  const genLabels = ['正在写分镜脚本…','正在生成角色 & 分镜图…','正在生成媒体素材…','正在合成成片…'];
+  overlay.innerHTML = `
+    <div class="gen-spinner"></div>
+    <div class="gen-label">${genLabels[nextStep-1]}</div>
+    <div class="gen-progress"><div class="gen-progress-bar" id="genBar" style="width:0%"></div></div>
+  `;
+  panel.style.position = 'relative';
+
+  // switch to next panel immediately (with overlay)
+  document.querySelectorAll('.ws-panel').forEach(p => p.classList.remove('active'));
+  panel.classList.add('active');
+  panel.appendChild(overlay);
+
+  // update step bar partially
+  document.getElementById('step-' + currentStep).classList.remove('active');
+  document.getElementById('step-' + currentStep).classList.add('done');
+  document.getElementById('step-' + currentStep).querySelector('.step-circle').innerHTML = '✓';
+  document.getElementById('conn-' + currentStep).classList.add('done');
+
+  // disable confirm button
+  const btn = document.getElementById('confirmBtn');
+  btn.classList.add('disabled');
+  btn.onclick = null;
+
+  // add user confirmation message
+  const confirmTexts = [
+    '剧本没问题，开始写脚本吧',
+    '脚本确认，生成角色和分镜图',
+    '角色和分镜都好，开始生成媒体素材',
+    '素材OK，开始合成成片'
+  ];
+  addUserMsg(confirmTexts[currentStep]);
+
+  // animate progress bar
+  let pct = 0;
+  const barInterval = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 12, 92);
+    const bar = document.getElementById('genBar');
+    if (bar) bar.style.width = pct + '%';
+  }, 180);
+
+  // complete after delay
+  const delay = 1800 + Math.random() * 600;
+  setTimeout(() => {
+    clearInterval(barInterval);
+    const bar = document.getElementById('genBar');
+    if (bar) bar.style.width = '100%';
+    setTimeout(() => {
+      overlay.remove();
+      currentStep = nextStep;
+      renderStep(currentStep, false);
+      btn.classList.remove('disabled');
+      btn.onclick = confirmStep;
+
+      // add AI messages for new step
+      addTyping(1000, () => {
+        stepMessages[currentStep].forEach((m, i) => {
+          setTimeout(() => addAIMsg(m.text), i * 700);
+        });
+      });
+    }, 300);
+  }, delay);
+}
+
+function jumpStep(step) {
+  if (step > currentStep) {
+    showToast('请先完成当前阶段');
+    return;
+  }
+  if (step === currentStep) return;
+  // allow going back
+  currentStep = step;
+  renderStep(step, false);
+}
+
+// ── CHAT ──
+function addAIMsg(text) {
+  const msgs = document.getElementById('chatMsgs');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = `
+    <div class="msg-avatar">✨</div>
+    <div>
+      <div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>
+      <div class="msg-time">${timeNow()}</div>
+    </div>
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addUserMsg(text) {
+  const msgs = document.getElementById('chatMsgs');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `
+    <div class="msg-avatar">A</div>
+    <div>
+      <div class="msg-bubble">${text}</div>
+      <div class="msg-time">${timeNow()}</div>
+    </div>
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addTyping(duration, cb) {
+  const msgs = document.getElementById('chatMsgs');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = 'typing-indicator';
+  div.innerHTML = `<div class="msg-avatar">✨</div><div class="msg-bubble" style="padding:10px 16px"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  setTimeout(() => {
+    div.remove();
+    cb && cb();
+  }, duration);
+}
+
+function sendMsg() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addUserMsg(text);
+
+  const replies = [
+    '好的，我理解你的意思。稍等，正在调整…',
+    '没问题！已根据你的反馈更新了内容，请查看左侧。',
+    '明白了，这个修改很有意思。左侧内容已更新，看看效果如何？',
+    '收到。已优化了这个部分，保持了整体风格的一致性。'
+  ];
+  const reply = replies[Math.floor(Math.random() * replies.length)];
+  addTyping(1200, () => addAIMsg(reply));
+}
+
+function selectTrack(el) {
+  document.querySelectorAll('.music-track').forEach(t => {
+    t.classList.remove('selected');
+    t.querySelector('.track-play').innerHTML = '▶';
+    t.querySelector('.track-wave').style.opacity = '.3';
+  });
+  el.classList.add('selected');
+  el.querySelector('.track-play').innerHTML = '■';
+  el.querySelector('.track-wave').style.opacity = '1';
+}
+
+function timeNow() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// carousel autoplay
+let carouselIdx = 0;
+const dots = document.querySelectorAll('.dot');
+setInterval(() => {
+  dots.forEach(d => d.classList.remove('active'));
+  carouselIdx = (carouselIdx + 1) % dots.length;
+  dots[carouselIdx].classList.add('active');
+}, 3000);
+
+// filter tags
+document.querySelectorAll('.filter-tag').forEach(tag => {
+  tag.addEventListener('click', function() {
+    document.querySelectorAll('.filter-tag').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// enter on homepage input
+document.getElementById('homePrompt').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startCreation();
+});
+</script>
+</body>
+</html>
